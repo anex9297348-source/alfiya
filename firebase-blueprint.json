@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "A student memorizing Alfiyyah Ibn Malik tracked by the teacher.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameLower": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "rollNo": { "type": "number" },
+        "admissionNo": { "type": "string", "maxLength": 64 },
+        "className": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "archivedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "nameLower",
+        "rollNo",
+        "admissionNo",
+        "className",
+        "phone",
+        "notes",
+        "startDate",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "syncedAt"
+      ]
+    },
+    "Recitation": {
+      "title": "Recitation",
+      "description": "A scheduled or completed recitation session for a student.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "fromVerse": { "type": "number" },
+        "toVerse": { "type": "number" },
+        "type": { "type": "string", "enum": ["new", "revision"] },
+        "result": { "type": "string", "enum": ["pending", "approved", "needs_correction", "not_recited"] },
+        "locked": { "type": "boolean" },
+        "remarks": { "type": "string", "maxLength": 2000 },
+        "mistakeVerses": { "type": "array" },
+        "audioBlobKey": { "type": "string", "maxLength": 128 },
+        "audioDurationSec": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "studentId",
+        "date",
+        "fromVerse",
+        "toVerse",
+        "type",
+        "result",
+        "locked",
+        "remarks",
+        "mistakeVerses",
+        "createdAt",
+        "updatedAt",
+        "syncedAt"
+      ]
+    },
+    "Revision": {
+      "title": "Revision",
+      "description": "A spaced-repetition revision item for a student (stages 1 to 4).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromVerse": { "type": "number" },
+        "toVerse": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "stage": { "type": "number" },
+        "done": { "type": "boolean" },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "studentId",
+        "fromVerse",
+        "toVerse",
+        "dueDate",
+        "stage",
+        "done",
+        "syncedAt"
+      ]
+    },
+    "TeacherSettings": {
+      "title": "TeacherSettings",
+      "description": "Teacher preferences synchronized across devices (excluding local-only PIN hash).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "language": { "type": "string", "enum": ["en", "ml"] },
+        "seededStudents": { "type": "boolean" },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "theme", "language", "seededStudents", "syncedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Private student records belonging exclusively to the authenticated teacher."
+    },
+    "/users/{userId}/recitations/{recitationId}": {
+      "schema": { "$ref": "#/entities/Recitation" },
+      "description": "Private recitation logs belonging exclusively to the authenticated teacher."
+    },
+    "/users/{userId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/Revision" },
+      "description": "Private spaced-repetition revision schedules belonging exclusively to the teacher."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/TeacherSettings" },
+      "description": "Teacher theme, language, and seed tracking settings."
+    }
+  }
+}

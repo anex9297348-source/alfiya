@@ -1,0 +1,6 @@
+{
+  "name": "Alfiya",
+  "description": "Private Alfiyyah Ibn Malik memorization and recitation manager for a single teacher.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

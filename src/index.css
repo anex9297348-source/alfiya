@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-plum: #2D1146;
+  --color-purple: #6B4A8E;
+  --color-lavender: #B79ADB;
+  --color-lilac: #EFE8F7;
+  --color-ivory: #F8F6F1;
+  --color-night: #16101F;
+  --color-night-surface: #211833;
+  --color-night-text: #EDE7F6;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
+  --font-ml: "Noto Sans Malayalam", "Inter", system-ui, sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[lang="ml"] {
+    font-family: var(--font-ml);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-arabic,
+  [lang="ar"] {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    unicode-bidi: isolate;
+    line-height: 1.9;
+  }
+
+  /* Tabular numerals for counts, roll numbers, and dates */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible focus ring across light and dark modes */
+  :focus-visible {
+    outline: 2px solid #6B4A8E;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: #B79ADB;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 74, 142, 0.28);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(183, 154, 219, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

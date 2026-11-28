@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#2D1146" />
+  <!-- Open-book "A" mark -->
+  <g transform="translate(76, 76)">
+    <!-- Subtle luminous halo -->
+    <circle cx="180" cy="180" r="144" fill="#6B4A8E" fill-opacity="0.18" />
+    <!-- Outer A legs forming open book covers -->
+    <path
+      d="M180 42 L68 292 C98 280 134 276 164 288 L180 250 L196 288 C226 276 262 280 292 292 L180 42 Z"
+      fill="#EFE8F7"
+    />
+    <!-- Inner cut-out forming the A arch & open pages -->
+    <path
+      d="M180 112 L134 218 C151 213 166 214 180 222 C194 214 209 213 226 218 L180 112 Z"
+      fill="#2D1146"
+    />
+    <!-- Open book base curves -->
+    <path
+      d="M52 296 C98 272 146 272 180 298 C214 272 262 272 308 296"
+      stroke="#B79ADB"
+      stroke-width="18"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Crossbar ribbon -->
+    <path
+      d="M126 226 C148 217 166 219 180 229 C194 219 212 217 234 226"
+      stroke="#B79ADB"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <!-- Finial diamond above apex -->
+    <path d="M180 12 L192 28 L180 44 L168 28 Z" fill="#B79ADB" />
+  </g>
+</svg>

@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: Student
+    function isValidStudent(data, studentId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'nameLower', 'rollNo', 'admissionNo',
+          'className', 'phone', 'notes', 'startDate', 'status', 'createdAt',
+          'updatedAt', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'nameLower', 'rollNo', 'admissionNo',
+          'className', 'phone', 'notes', 'startDate', 'status', 'archivedAt',
+          'createdAt', 'updatedAt', 'syncedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == studentId &&
+        data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 160 &&
+        data.rollNo is int && data.rollNo >= 0 && data.rollNo <= 100000 &&
+        data.admissionNo is string && data.admissionNo.size() <= 64 &&
+        data.className is string && data.className.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        isValidDateString(data.startDate) &&
+        data.status in ['active', 'archived'] &&
+        (!('archivedAt' in data) || (data.archivedAt is string && data.archivedAt.size() <= 40)) &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 40 &&
+        data.syncedAt == request.time;
+    }
+
+    // Validation Blueprint: Recitation
+    function isValidRecitation(data, recitationId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'studentId', 'date', 'fromVerse', 'toVerse',
+          'type', 'result', 'locked', 'remarks', 'mistakeVerses',
+          'createdAt', 'updatedAt', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'studentId', 'date', 'fromVerse', 'toVerse',
+          'type', 'result', 'locked', 'remarks', 'mistakeVerses',
+          'audioBlobKey', 'audioDurationSec', 'createdAt', 'updatedAt', 'syncedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == recitationId &&
+        data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId &&
+        isValidId(data.studentId) &&
+        isValidDateString(data.date) &&
+        data.fromVerse is int && data.fromVerse >= 1 && data.fromVerse <= 1002 &&
+        data.toVerse is int && data.toVerse >= data.fromVerse && data.toVerse <= 1002 &&
+        data.type in ['new', 'revision'] &&
+        data.result in ['pending', 'approved', 'needs_correction', 'not_recited'] &&
+        data.locked is bool &&
+        data.remarks is string && data.remarks.size() <= 2000 &&
+        data.mistakeVerses is list && data.mistakeVerses.size() <= 200 &&
+        (data.mistakeVerses.size() == 0 || data.mistakeVerses[0] is int) &&
+        (!('audioBlobKey' in data) || (data.audioBlobKey is string && data.audioBlobKey.size() <= 128)) &&
+        (!('audioDurationSec' in data) || (data.audioDurationSec is number && data.audioDurationSec >= 0 && data.audioDurationSec <= 86400)) &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 40 &&
+        data.syncedAt == request.time;
+    }
+
+    // Validation Blueprint: Revision
+    function isValidRevision(data, revisionId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'studentId', 'fromVerse', 'toVerse',
+          'dueDate', 'stage', 'done', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'studentId', 'fromVerse', 'toVerse',
+          'dueDate', 'stage', 'done', 'syncedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == revisionId &&
+        data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId &&
+        isValidId(data.studentId) &&
+        data.fromVerse is int && data.fromVerse >= 1 && data.fromVerse <= 1002 &&
+        data.toVerse is int && data.toVerse >= data.fromVerse && data.toVerse <= 1002 &&
+        isValidDateString(data.dueDate) &&
+        data.stage is int && data.stage >= 1 && data.stage <= 4 &&
+        data.done is bool &&
+        data.syncedAt == request.time;
+    }
+
+    // Validation Blueprint: TeacherSettings
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'theme', 'language', 'seededStudents', 'syncedAt']) &&
+        data.keys().hasOnly(['ownerId', 'theme', 'language', 'seededStudents', 'syncedAt']) &&
+        data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId &&
+        data.theme in ['light', 'dark', 'system'] &&
+        data.language in ['en', 'ml'] &&
+        data.seededStudents is bool &&
+        data.syncedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(studentId) &&
+          isValidStudent(incoming(), studentId, userId);
+        allow update: if isOwner(userId) && isValidId(studentId) &&
+          isValidStudent(incoming(), studentId, userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Edit student details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'nameLower', 'rollNo', 'admissionNo', 'className',
+              'phone', 'notes', 'startDate', 'updatedAt', 'syncedAt'
+            ]) ||
+            // Action: Archive or restore student
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'archivedAt', 'updatedAt', 'syncedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(studentId) && existing().status == 'archived';
+      }
+
+      match /recitations/{recitationId} {
+        allow get: if isOwner(userId) && isValidId(recitationId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(recitationId) &&
+          isValidRecitation(incoming(), recitationId, userId) &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/students/$(incoming().studentId));
+        allow update: if isOwner(userId) && isValidId(recitationId) &&
+          isValidRecitation(incoming(), recitationId, userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().studentId == existing().studentId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action: Review or update recitation
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'fromVerse', 'toVerse', 'type', 'result', 'locked',
+              'remarks', 'mistakeVerses', 'audioBlobKey', 'audioDurationSec',
+              'updatedAt', 'syncedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(recitationId);
+      }
+
+      match /revisions/{revisionId} {
+        allow get: if isOwner(userId) && isValidId(revisionId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(revisionId) &&
+          isValidRevision(incoming(), revisionId, userId) &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/students/$(incoming().studentId));
+        allow update: if isOwner(userId) && isValidId(revisionId) &&
+          isValidRevision(incoming(), revisionId, userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().studentId == existing().studentId && (
+            // Action: Mark revision done or reschedule
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fromVerse', 'toVerse', 'dueDate', 'stage', 'done', 'syncedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(revisionId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId) && settingId == 'preferences';
+        allow list: if false;
+        allow create: if isOwner(userId) && isValidId(settingId) && settingId == 'preferences' &&
+          isValidSettings(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(settingId) && settingId == 'preferences' &&
+          isValidSettings(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme', 'language', 'seededStudents', 'syncedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}
